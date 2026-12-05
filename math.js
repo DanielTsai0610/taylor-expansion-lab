@@ -205,8 +205,9 @@
   }
 
   function setCustomFunction(source) {
-    var fn = expressions.compile(source);
-    fn.source = source.trim();
+    var body = source.trim().replace(/^(?:f\s*\(\s*x\s*\)|y)\s*=\s*/i, '');
+    var fn = expressions.compile(body);
+    fn.source = body;
     fn.x0Min = -4;
     fn.x0Max = 4;
     fn.defaultView = Object.assign({}, FUNCTIONS.sin.defaultView);
@@ -496,34 +497,39 @@
     };
   }
 
-  function minOrderForTol(fnKey, x0, radius, tol, maxN) {
+  // xTarget 给出时按 [x₀, x] 单侧区间算（拉格朗日定理真正需要的区间），
+  // 否则退回以 x₀ 为中心、半径 radius 的对称区间。
+  function minOrderForTol(fnKey, x0, radius, tol, maxN, xTarget) {
     var limitN = (maxN === undefined) ? 25 : maxN;
     var fn = getFn(fnKey);
+    var useTarget = (xTarget !== undefined && Number.isFinite(xTarget) && xTarget !== x0);
+    var a = useTarget ? Math.min(x0, xTarget) : x0 - radius;
+    var b = useTarget ? Math.max(x0, xTarget) : x0 + radius;
+    var dx = useTarget ? Math.abs(xTarget - x0) : radius;
     if (fnKey === 'custom') {
-      var bounds = fn.bounds(expressions.lower(x0 - radius), expressions.upper(x0 + radius), limitN + 1);
-      if (!bounds) return { valid: false, reason: '无法验证 [x₀−r, x₀+r] 上的导数界' };
+      var bounds = useTarget ? fn.bounds(a, b, limitN + 1)
+        : fn.bounds(expressions.lower(a), expressions.upper(b), limitN + 1);
+      if (!bounds) return { valid: false, reason: '无法验证所选区间的导数界' };
       var customBound;
       for (var k = 0; k <= limitN; k++) {
-        customBound = scaleCustomBound(bounds[k + 1], radius, k + 1);
+        customBound = scaleCustomBound(bounds[k + 1], useTarget ? expressions.upper(dx) : dx, k + 1);
         if (customBound <= tol) return { valid: true, nMin: k, bound: customBound };
       }
       return { valid: true, nMin: null, maxTested: limitN, bound: customBound };
     }
     if (!fn.lab2Supported) return { valid: false, reason: '暂不支持该函数' };
-    var a = x0 - radius;
-    var b = x0 + radius;
     if (!fn.inDomain(a) || !fn.inDomain(b) || fn.crossesSingularity(a, b)) {
-      return { valid: false, reason: '区间 [x₀-r, x₀+r] 越过奇点或定义域边界' };
+      return { valid: false, reason: '区间 [' + a.toFixed(2) + ', ' + b.toFixed(2) + '] 越过奇点或定义域边界' };
     }
     for (var n = 0; n <= limitN; n++) {
       var M = lagrangeSupDeriv(fnKey, n + 1, a, b);
-      var bound = M * Math.pow(radius, n + 1) / factorial(n + 1);
-      if (bound < tol) return { valid: true, nMin: n, bound: bound };
+      var bound = M * Math.pow(dx, n + 1) / factorial(n + 1);
+      if (bound < tol) return { valid: true, nMin: n, bound: bound, interval: [a, b] };
     }
     var lastM = lagrangeSupDeriv(fnKey, limitN + 1, a, b);
     return {
-      valid: true, nMin: null, maxTested: limitN,
-      bound: lastM * Math.pow(radius, limitN + 1) / factorial(limitN + 1)
+      valid: true, nMin: null, maxTested: limitN, interval: [a, b],
+      bound: lastM * Math.pow(dx, limitN + 1) / factorial(limitN + 1)
     };
   }
 

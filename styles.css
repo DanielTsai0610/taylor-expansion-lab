@@ -29,10 +29,15 @@ html, body {
   user-select: none;
 }
 
-body.big-screen { font-size: 18.5px; }
+html.big-screen { font-size: 19.5px; }
+
+body.big-screen { letter-spacing: 0.01em; }
+
+.tele-v.wide { font-size: 1.30rem !important; }
 
 /* 单一全屏无边界画布 */
 #stage-canvas {
+  touch-action: none;
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -260,6 +265,29 @@ body.big-screen { font-size: 18.5px; }
   border-radius: 999px;
 }
 
+.poly-details > summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--gold);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.poly-details .poly-collapse-label,
+.poly-details[open] .poly-expand-label {
+  display: none;
+}
+
+.poly-details[open] .poly-collapse-label {
+  display: inline;
+}
+
+.poly-details > summary:focus-visible,
+.poly-details > .live-formula:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 /* ==================== 右上角无边框 F1 叠层遥测 ==================== */
 .tele-panel {
   display: none;
@@ -352,40 +380,34 @@ body.big-screen { font-size: 18.5px; }
   color: rgba(243, 242, 238, 0.88);
 }
 
-/* ==================== 封面 00 居中主视觉 ==================== */
+/* ==================== 封面 00 曲线背景 ==================== */
 #cover-overlay {
   inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 92px 28px 36px;
-  text-align: center;
-  transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+  align-items: flex-start;
+  justify-content: center;
+  padding: 84px clamp(24px, 7vw, 112px) 120px;
+  transition: opacity 0.44s var(--ease), transform 0.6s var(--ease);
+}
+
+#cover-overlay.entering,
+#cover-overlay.hidden {
+  opacity: 0;
+  transform: translateY(-12px);
 }
 
 #cover-overlay.hidden {
-  opacity: 0;
-  transform: translateY(14px);
+  visibility: hidden;
+}
+
+#cover-overlay.entering {
   pointer-events: none;
-}
-
-.cover-spacer {
-  height: 24px;
-  flex: 0 0 auto;
-}
-
-.cover-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  margin-top: -18px;
 }
 
 .cover-title {
   margin: 0;
-  font-size: clamp(4.4rem, 9.2vw, 8.2rem);
+  font-size: clamp(3.6rem, 7.9vw, 7.7rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.04;
@@ -395,7 +417,7 @@ body.big-screen { font-size: 18.5px; }
 
 .cover-subtitle {
   margin: 14px 0 0;
-  font-size: clamp(1.65rem, 3.1vw, 2.75rem);
+  font-size: clamp(1.25rem, 2.6vw, 2.5rem);
   font-weight: 300;
   letter-spacing: 0.16em;
   color: rgba(243, 242, 238, 0.8);
@@ -425,47 +447,8 @@ body.big-screen { font-size: 18.5px; }
   box-shadow: 0 14px 38px rgba(230, 51, 41, 0.34);
 }
 
-.cover-index {
-  width: min(860px, 92vw);
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  padding-top: 22px;
-}
-
-.cover-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 6px 4px;
-  cursor: pointer;
-  transition: transform 0.22s var(--ease);
-}
-
-.cover-item:hover {
-  transform: translateY(-3px);
-}
-
-.cover-item:hover .ci-num { color: var(--vermilion); }
-.cover-item:hover .ci-name { color: #ffffff; }
-
-.cover-item .ci-num {
-  font-family: var(--font-mono);
-  font-size: 1.55rem;
-  font-weight: 800;
-  color: #ffffff;
-  letter-spacing: 0.04em;
-  transition: color 0.2s;
-}
-
-.cover-item .ci-name {
-  font-size: 1.05rem;
-  font-weight: 500;
-  color: rgba(243, 242, 238, 0.72);
-  transition: color 0.2s;
+@media (prefers-reduced-motion: reduce) {
+  #cover-overlay, .cover-cta { transition: none; }
 }
 
 /* ==================== 底部无边框极简发丝控台 ==================== */
@@ -490,6 +473,11 @@ body.big-screen { font-size: 18.5px; }
 
 .custom-form[hidden] { display: none; }
 
+.custom-form label,
+.custom-form input {
+  font-weight: 700;
+}
+
 .custom-form input {
   min-width: 0;
   flex: 1;
@@ -498,7 +486,8 @@ body.big-screen { font-size: 18.5px; }
   border-radius: 4px;
   background: #121212;
   color: var(--ink);
-  font: inherit;
+  font-family: inherit;
+  font-size: inherit;
 }
 
 #custom-hint, #custom-error {
@@ -564,6 +553,12 @@ body.big-screen { font-size: 18.5px; }
   color: var(--ink);
   min-width: 44px;
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1500px) {
+  .ctrl-strip { gap: 15px; }
+  .pill-group { gap: 11px; }
+  input[type="range"] { width: 92px; }
 }
 
 /* 1px 单色发丝滑块 */
@@ -718,12 +713,40 @@ select option {
   .hud-top-left { top: 68px; left: 14px; right: 14px; max-width: none; }
   .hud-top-right { top: 104px; left: 14px; right: 14px; }
   .hud-bottom { left: 14px; right: 14px; }
-  #cover-overlay { padding: 76px 18px 24px; }
-  .cover-index { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .stage-formula, .live-formula { display: none; }
+  #cover-overlay { justify-content: flex-start; padding: clamp(78px, 13vh, 138px) 22px 0; }
+  .cover-title { font-size: clamp(2.9rem, 10vw, 4.4rem); }
+  .cover-subtitle { margin-top: 8px; }
+  .cover-cta { margin-top: 16px; padding: 10px 22px; }
+  .stage-formula, .hud-top-left > .live-formula { display: none; }
+  .hud-top-left:has(.poly-details[open]:not([hidden])) { z-index: 11; }
+  .poly-details[open] .live-formula {
+    padding: 6px 8px;
+    background: #121212;
+  }
 }
 
 @media print {
   body { background: #ffffff; color: #09090b; }
   .hud-bottom, .nav-dark-actions { display: none; }
+}
+
+/* ==================== 遥测变量的中文短注 ==================== */
+.tele-hint {
+  font-style: normal;
+  font-weight: 400;
+  font-size: 0.66rem;
+  letter-spacing: 0.02em;
+  color: rgba(243, 242, 238, 0.3);
+  margin-left: 7px;
+  white-space: nowrap;
+}
+
+.tele-note-line {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: rgba(243, 242, 238, 0.44);
+  text-align: right;
+  margin: 0 0 7px;
 }

@@ -204,4 +204,20 @@ check('Custom formulas: coefficients, domains, and Lagrange bounds', function ()
   assert(composite.valid && composite.lagrangeBound >= Math.abs(composite.actualError));
 });
 
+check('Single-function input: equation prefix, implicit multiplication and shared math', function () {
+  var fn = M.setCustomFunction('f(x) = sin(x) + 2x');
+  assert.strictEqual(fn.source, 'sin(x) + 2x');
+  assert(Math.abs(fn.eval(0.5) - (Math.sin(0.5) + 1)) < 1e-14);
+  assert(Math.abs(M.evalTaylor('custom', 0, 30, 1.5) - (Math.sin(1.5) + 3)) < 1e-12);
+  assert(M.analyzeRemainder('custom', 0, 3, 1).valid);
+  assert.strictEqual(M.setCustomFunction('y=2(x+1)(x-1)').eval(3), 16);
+  assert.strictEqual(M.setCustomFunction('2πx').eval(1), 2 * Math.PI);
+  assert.strictEqual(M.setCustomFunction('1e-2x').eval(2), 0.02);
+  assert.throws(function () { M.setCustomFunction('f(x)=x; x+1'); }, /语法/);
+  assert.strictEqual(M.FUNCTIONS.custom.eval(2), 0.02);
+  M.setCustomFunction('ln(x)');
+  assert(M.minOrderForTol('custom', 0.5, 1, 1e-4, 40, 1).valid);
+  assert(!M.minOrderForTol('custom', 0.5, 1, 1e-4, 40, -1).valid);
+});
+
 console.log('\nAll ' + passed + ' verification suites passed.');

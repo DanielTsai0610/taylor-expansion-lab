@@ -30,37 +30,45 @@
   <!-- 左上：裸浮相关公式 + 实时展开式 -->
   <div class="hud-top-left">
     <div id="stage-formula" class="stage-formula math"></div>
+    <details id="l1-poly-details" class="poly-details" hidden>
+      <summary>
+        <span class="poly-expand-label">展开多项式</span>
+        <span class="poly-collapse-label">收起多项式</span>
+      </summary>
+      <div id="l1-poly-formula" class="live-formula math" tabindex="0" role="region" aria-label="泰勒多项式"></div>
+    </details>
     <div id="live-formula" class="live-formula math"></div>
   </div>
 
-  <!-- 右上：裸排 F1 遥测读数 -->
+  <!-- 右上：裸排 F1 遥测读数（每个量后面跟一句中文短注） -->
   <div class="hud-top-right">
     <div id="tele-1" class="tele-panel">
-      <div class="tele-row"><span class="tele-k">f(x)</span><span id="l1-fx" class="tele-v">-</span></div>
-      <div class="tele-row"><span class="tele-k">Pₙ(x)</span><span id="l1-pn" class="tele-v red">-</span></div>
-      <div class="tele-row"><span class="tele-k">|Rₙ|</span><span id="l1-err" class="tele-v gold">-</span></div>
-      <div class="tele-row"><span class="tele-k">R</span><span id="l1-radius" class="tele-v mint">-</span></div>
+      <div class="tele-row"><span class="tele-k">f(x)<i class="tele-hint">原函数</i></span><span id="l1-fx" class="tele-v">-</span></div>
+      <div class="tele-row"><span class="tele-k">Pₙ(x)<i class="tele-hint">近似值</i></span><span id="l1-pn" class="tele-v red">-</span></div>
+      <div class="tele-row"><span class="tele-k">|f−Pₙ|<i class="tele-hint">差多少</i></span><span id="l1-err" class="tele-v gold">-</span></div>
+      <div class="tele-row"><span class="tele-k">R<i class="tele-hint">能管多远</i></span><span id="l1-radius" class="tele-v mint">-</span></div>
       <div id="l1-custom-note" class="bare-status err"></div>
       <div id="hover-readout" class="bare-status"></div>
     </div>
 
     <div id="tele-2" class="tele-panel">
+      <div class="tele-note-line">R₂ / R₃ = 取二阶 / 三阶时还差多少　≤ = 最坏情况</div>
       <div class="f1-stack">
         <span id="l2-stack-prev" class="f1-tier-1">-</span>
         <span id="l2-stack-cur" class="f1-tier-2">-</span>
         <span id="l2-stack-bound" class="f1-tier-3">-</span>
       </div>
-      <div class="tele-row"><span class="tele-k">|Rₙ|/|Δx|ⁿ</span><span id="l2-peano-ratio" class="tele-v">-</span></div>
+      <div class="tele-row"><span class="tele-k">|Rₙ|/|Δx|ⁿ<i class="tele-hint">涨得多快</i></span><span id="l2-peano-ratio" class="tele-v">-</span></div>
       <div class="razor-track"><div id="l2-peano-bar" class="razor-fill"></div></div>
-      <div class="tele-row"><span class="tele-k">ξ*</span><span id="l2-xi" class="tele-v mint">-</span></div>
+      <div class="tele-row"><span class="tele-k">ξ*<i class="tele-hint">等号成立处</i></span><span id="l2-xi" class="tele-v mint">-</span></div>
       <div id="l2-xi-note" class="bare-status ok">-</div>
       <div id="l2-budget-out" class="bare-status accent">-</div>
       <div id="l2-bound-compare" class="bare-status">-</div>
     </div>
 
     <div id="tele-3" class="tele-panel">
-      <div class="tele-row"><span class="tele-k">R</span><span id="l3-radius" class="tele-v gold">-</span></div>
-      <div class="tele-row"><span class="tele-k">奇点</span><span id="l3-cause" class="tele-v red">-</span></div>
+      <div class="tele-row"><span class="tele-k">R<i class="tele-hint">能管多远</i></span><span id="l3-radius" class="tele-v gold">-</span></div>
+      <div class="tele-row"><span class="tele-k">奇点<i class="tele-hint">失效的地方</i></span><span id="l3-cause" class="tele-v red">-</span></div>
       <div id="l3-case-summary" class="bare-status">-</div>
       <div id="l3-ln-table-wrap" style="display:none;">
         <table class="bare-table">
@@ -72,43 +80,38 @@
 
     <div id="tele-4" class="tele-panel">
       <div id="tele-4-limit">
+        <div class="tele-note-line">g_k = 用 k 阶多项式算出的比值；阶数不够就到不了极限</div>
         <div id="l4-lim-status" class="bare-status err">-</div>
       </div>
       <div id="tele-4-pend" style="display:none;">
+        <div class="tele-note-line">EXACT = 真摆　LIN = 小角近似　Δ = 两者角度差</div>
         <div class="f1-stack">
           <span id="l4-f1-exact" class="f1-tier-1">EXACT 0.0°</span>
           <span id="l4-f1-lin" class="f1-tier-2">LIN 0.0°</span>
           <span id="l4-f1-drift" class="f1-tier-3">Δ 0.0°</span>
         </div>
-        <div class="tele-row"><span class="tele-k">sinθ≈θ</span><span id="l4-sin1-err" class="tele-v red">-</span></div>
-        <div class="tele-row"><span class="tele-k">O(θ³)</span><span id="l4-sin3-err" class="tele-v mint">-</span></div>
-        <div class="tele-row"><span class="tele-k">T/T₀</span><span id="l4-period-exact" class="tele-v">-</span></div>
-        <div class="tele-row"><span class="tele-k">T≈T₀</span><span id="l4-period0-err" class="tele-v">-</span></div>
+        <div class="tele-row"><span class="tele-k">sinθ≈θ<i class="tele-hint">只留一次项</i></span><span id="l4-sin1-err" class="tele-v red">-</span></div>
+        <div class="tele-row"><span class="tele-k">O(θ³)<i class="tele-hint">留到三次项</i></span><span id="l4-sin3-err" class="tele-v mint">-</span></div>
+        <div class="tele-row"><span class="tele-k">T/T₀<i class="tele-hint">真实周期</i></span><span id="l4-period-exact" class="tele-v">-</span></div>
+        <div class="tele-row"><span class="tele-k">T≈T₀<i class="tele-hint">小角公式差多少</i></span><span id="l4-period0-err" class="tele-v">-</span></div>
         <div id="l4-safe-angles" class="bare-status ok">-</div>
       </div>
       <div id="tele-4-cpu" style="display:none;">
-        <div class="tele-row"><span class="tele-k">硬算误差</span><span id="l4-naive-err" class="tele-v red">-</span></div>
-        <div class="tele-row"><span class="tele-k">最大项</span><span id="l4-naive-max" class="tele-v">-</span></div>
-        <div class="tele-row"><span class="tele-k">归约误差</span><span id="l4-red-err" class="tele-v mint">-</span></div>
-        <div class="tele-row"><span class="tele-k">r</span><span id="l4-red-r" class="tele-v gold">-</span></div>
+        <div class="tele-row"><span class="tele-k">硬算误差<i class="tele-hint">直接摊开算</i></span><span id="l4-naive-err" class="tele-v red">-</span></div>
+        <div class="tele-row"><span class="tele-k">最大项<i class="tele-hint">中间最大项</i></span><span id="l4-naive-max" class="tele-v">-</span></div>
+        <div class="tele-row"><span class="tele-k">归约误差<i class="tele-hint">先折角再算</i></span><span id="l4-red-err" class="tele-v mint">-</span></div>
+        <div class="tele-row"><span class="tele-k">r<i class="tele-hint">折完剩的角</i></span><span id="l4-red-r" class="tele-v gold">-</span></div>
         <div id="l4-cpu-note" class="bare-status ok">-</div>
       </div>
     </div>
   </div>
 
-  <!-- 封面 00：居中主视觉 + 底部四列索引 -->
+  <!-- 封面 00：曲线背景 -->
   <div id="cover-overlay">
-    <div class="cover-spacer" aria-hidden="true"></div>
     <div class="cover-center">
       <h1 class="cover-title">泰勒公式</h1>
       <p class="cover-subtitle">有限逼近无限</p>
-      <button id="btn-start-lab" class="cover-cta">进入实验 →</button>
-    </div>
-    <div class="cover-index">
-      <div class="cover-item" data-view="1"><span class="ci-num">01</span><span class="ci-name">逐阶逼近</span></div>
-      <div class="cover-item" data-view="2"><span class="ci-num">02</span><span class="ci-name">两种余项</span></div>
-      <div class="cover-item" data-view="3"><span class="ci-num">03</span><span class="ci-name">收敛反例</span></div>
-      <div class="cover-item" data-view="4"><span class="ci-num">04</span><span class="ci-name">极限工程</span></div>
+      <button id="btn-start-lab" class="cover-cta" type="button">Get Started <span aria-hidden="true">→</span></button>
     </div>
   </div>
 
@@ -117,9 +120,9 @@
     <form id="custom-form" class="custom-form" hidden>
       <label for="custom-expression">f(x) =</label>
       <input id="custom-expression" type="text" maxlength="160" spellcheck="false" autocomplete="off"
-        aria-describedby="custom-hint custom-error" placeholder="sin(x) + x^2">
+        aria-label="输入自定义函数" aria-describedby="custom-hint custom-error" placeholder="sin(x) + 2x">
       <button class="ctrl-btn primary" type="submit">应用</button>
-      <div id="custom-hint">支持 + − * / ^、sin、cos、tan、exp、ln、sqrt；乘法请写 2*x</div>
+      <div id="custom-hint">支持 + − * / ^、sin、cos、tan、exp、ln、sqrt；例如 sin(x) + 2x</div>
       <div id="custom-error" class="bare-status err" role="status" hidden></div>
     </form>
     <div id="ctrl-1" class="ctrl-strip">
@@ -130,7 +133,7 @@
         <button class="pill" data-fn="ln1px">ln(1+x)</button>
         <button class="pill" data-fn="inv1mx">1/(1-x)</button>
         <button class="pill" data-fn="arctan">arctan</button>
-        <button class="pill" data-fn="custom" type="button" aria-controls="custom-form" aria-expanded="false">自定义</button>
+        <button id="l1-custom-toggle" class="pill" data-fn="custom" type="button" aria-controls="custom-form" aria-expanded="false">自定义</button>
       </div>
       <label class="scrubber">n <input id="l1-n" type="range" min="0" max="30" step="1" value="3"><span id="l1-n-val" class="val">3</span></label>
       <label class="scrubber">x₀ <input id="l1-x0" type="range" min="-4" max="4" step="0.05" value="0"><span id="l1-x0-val" class="val">0.00</span></label>
@@ -148,12 +151,12 @@
         <button class="pill" data-fn="exp">eˣ</button>
         <button class="pill" data-fn="ln1px">ln(1+x)</button>
         <button class="pill" data-fn="inv1mx">1/(1-x)</button>
-        <button class="pill" data-fn="custom" type="button" aria-controls="custom-form" aria-expanded="false">自定义</button>
+        <button id="l2-custom-toggle" class="pill" data-fn="custom" type="button" aria-controls="custom-form" aria-expanded="false">自定义</button>
       </div>
       <label class="scrubber">n <input id="l2-n" type="range" min="0" max="12" step="1" value="3"><span id="l2-n-val" class="val">3</span></label>
       <label class="scrubber">x₀ <input id="l2-x0" type="range" min="-2.5" max="2.5" step="0.05" value="0"><span id="l2-x0-val" class="val">0.00</span></label>
       <label class="scrubber">x <input id="l2-x" type="range" min="-3" max="3" step="0.02" value="1"><span id="l2-x-val" class="val">1.00</span></label>
-      <label class="scrubber">r <input id="l2-r" type="range" min="0.1" max="2.5" step="0.05" value="1"><span id="l2-r-val" class="val">1.00</span></label>
+      <label class="scrubber" title="误差帽半宽：灰色误差带只在 [x₀−r, x₀+r] 内绘制，r 越过奇点时误差帽失效">帽宽 r <input id="l2-r" type="range" min="0.1" max="2.5" step="0.05" value="1"><span id="l2-r-val" class="val">1.00</span></label>
       <label class="scrubber">ε
         <select id="l2-tol">
           <option value="1e-2">10⁻²</option>
@@ -178,8 +181,8 @@
 
     <div id="ctrl-4" class="ctrl-strip">
       <div id="l4-mode-pills" class="pill-group">
-        <button class="pill active" data-mode="limit">极限</button>
-        <button class="pill" data-mode="pendulum">双单摆</button>
+        <button class="pill" data-mode="limit">极限</button>
+        <button class="pill active" data-mode="pendulum">双单摆</button>
         <button class="pill" data-mode="cpu">归约</button>
       </div>
 

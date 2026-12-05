@@ -59,13 +59,33 @@
     0: '<h3>泰勒公式 · 四层结构</h3><p>围绕单一核心知识点，按“是什么 → 有多准 → 何时失效 → 有啥用”切分 4 人主讲章节。</p><ul><li>按键 0–4 直接切换无边界全屏舞台</li><li>画布任意空白处可拖拽平移、滚轮缩放、双击复原</li><li>第 1、2 舞台可直接拖拽绿点 x₀ 与白点 x</li></ul>',
     1: '<h3>01 核心定理</h3><p class="math">Pₙ(x) = ∑<sub>k=0..n</sub> f<sup>(k)</sup>(x₀)/k! · (x - x₀)<sup>k</sup></p><h3>答辩要点</h3><ul><li>在 x₀ 处共享 0 到 n 阶导数，令贴合区间随 x₀ 同步移动</li><li>直接拖拽绿点 x₀ 或红点 x 观察右下角各项贡献 cₖ(x-x₀)ᵏ 消长</li></ul><h3>AI 纠错记录</h3><p>AI 画 1/(1-x) 在 x=1 奇点处易跨渐近线连线，本引擎遇到无穷跳变自动断笔。</p>',
     2: '<h3>02 两种余项分工</h3><p>皮亚诺余项 Rₙ(x)=o((x-x₀)ⁿ) 刻画 x→x₀ 局部高阶无穷小；拉格朗日余项锁定有限区间最大误差帽。</p><h3>答辩要点</h3><ul><li>拖拽白点 x 逼近 x₀，右上皮亚诺比值条平滑归零</li><li>三角函数按实际区间求 sup|f⁽ⁿ⁺¹⁾|，比教材 M=1 保守界更紧</li></ul><h3>AI 纠错记录</h3><p>当 |Rₙ| &lt; 10⁻¹³ 时反解 ξ* 会因双精度下溢算出 NaN，已加下溢保护。</p>',
-    3: '<h3>03 圆盘边界定理</h3><p>实轴幂级数的收敛半径等于中心 z₀ 到最近复平面奇点的欧氏距离。</p><h3>答辩要点</h3><ul><li>柯西 e^(-1/x²) 在 0 点全导为 0 却非解析；移至 x₀=0.8 按 Leibniz 递推在 (0,1.6) 收敛</li><li>右上方悬浮复平面圆盘直接连线展示奇点如何压扁实轴收敛区</li></ul><h3>AI 纠错记录</h3><p>AI 常误称 C^∞ 无穷可微必收敛，用 1/(1+ax²) 与 e^(-1/x²) 当场证伪。</p>',
-    4: '<h3>04 工程与极限本质</h3><p>求极限需“上下同阶不归零”，芯片算三角靠“π/2 折叠到 [-π/4, π/4] 再套低阶多项式”。</p><h3>答辩要点</h3><ul><li>切到双单摆拉高 θ₀=70°，右方开放双摆直观出现相位漂移 Δθ</li><li>sin(100) 硬套麦克劳林中间项达 10⁴¹ 灾难相消，折叠后 15 阶即达双精度</li></ul><h3>AI 纠错记录</h3><p>AI 解加减法极限常乱用等价无穷小消成 0，且写代码易漏角度区间归约。</p>'
+    3: '<h3>03 圆盘边界定理</h3><p>实轴幂级数的收敛半径等于中心 z₀ 到最近复平面奇点的欧氏距离。</p><h3>答辩要点</h3><ul><li>柯西平坦函数 e^(-1/x²) 在 0 点全导为 0 却非解析（R=0，泰勒多项式恒为 0）；移至 x₀=0.8 按 Leibniz 递推在 (0,1.6) 收敛</li><li>右上方悬浮复平面圆盘直接连线展示奇点如何压扁实轴收敛区</li></ul><h3>AI 纠错记录</h3><p>AI 常误称 C^∞ 无穷可微必收敛，用 1/(1+ax²) 与 e^(-1/x²) 当场证伪。</p>',
+    4: '<h3>04 工程与极限本质</h3><p>求极限需“上下同阶不归零”，芯片算三角靠“π/2 折叠到 [-π/4, π/4] 再套低阶多项式”。</p><h3>答辩要点</h3><ul><li>切到双单摆拉高 θ₀=70°，右方开放双摆直观出现相位漂移 Δθ</li><li>sin(100) 硬套麦克劳林时中间项可达 10³⁰ 量级（35 阶时 8.6×10²⁹），远超结果量级，灾难相消；先做 π/2 折叠，15 阶就到双精度</li></ul><h3>AI 纠错记录</h3><p>AI 解加减法极限常乱用等价无穷小消成 0，且写代码易漏角度区间归约。</p>'
   };
+
+  // 调试钩子：便于课堂现场用控制台核对视图与状态（也方便自动化回归）
+  window.__labState = null;
 
   // ==================== 单一全屏无边界画布状态 ====================
   var canvas = $('stage-canvas');
   var ctx = canvas.getContext('2d');
+  // canvas 内文字也跟随 state.uiScale 放大（F 大屏模式）
+  (function () {
+    var proto = Object.getPrototypeOf(ctx);
+    var desc = Object.getOwnPropertyDescriptor(proto, 'font');
+    if (!desc || !desc.set) return;
+    Object.defineProperty(ctx, 'font', {
+      configurable: true,
+      get: function () { return desc.get.call(ctx); },
+      set: function (v) {
+        var k = state.uiScale || 1;
+        if (k !== 1 && typeof v === 'string' && v.indexOf('px') >= 0) {
+          v = v.replace(/([0-9]*\.?[0-9]+)px/g, function (m, p) { return (parseFloat(p) * k).toFixed(2) + 'px'; });
+        }
+        desc.set.call(ctx, v);
+      }
+    });
+  })();
   var dim = { width: window.innerWidth, height: window.innerHeight, dpr: 1 };
 
   var DEFAULT_VIEWS = {
@@ -79,12 +99,14 @@
   var state = {
     activeView: 0,
     mouseNorm: { x: 0, y: 0 },
+    l0: { spX0: new Spring(0, 120, 18) },
     hoverWorld: null,
     draggingView: false,
     draggingHandle: null,
     hoveredHandle: null,
     dragStart: null,
     notesOpen: false,
+    uiScale: 1,
     views: {
       0: Object.assign({}, DEFAULT_VIEWS[0]),
       1: Object.assign({}, DEFAULT_VIEWS[1]),
@@ -92,7 +114,6 @@
       3: Object.assign({}, DEFAULT_VIEWS[3]),
       4: Object.assign({}, DEFAULT_VIEWS[4])
     },
-    l0: { spX0: new Spring(0, 120, 18) },
     l1: {
       fn: 'sin', n: 3, x0: 0, x: 1.2, playing: false, showGhosts: true, showParticles: true, timer: null,
       spN: new Spring(3, 170, 21), spX0: new Spring(0, 220, 24), spX: new Spring(1.2, 220, 24)
@@ -106,7 +127,7 @@
       spN: new Spring(10, 170, 21), spParam: new Spring(1.0, 200, 23)
     },
     l4: {
-      mode: 'limit', limitCase: 'sinx_x3', limN: 2, limX: 0.08,
+      mode: 'pendulum', limitCase: 'sinx_x3', limN: 2, limX: 0.08,
       theta: 25, tolPct: 1.0, cpuX: 20, cpuN: 15,
       pend: { t: 0, thExact: 25 * Math.PI / 180, wExact: 0, thLin: 25 * Math.PI / 180, wLin: 0, trailExact: [], trailLin: [] }
     }
@@ -178,6 +199,21 @@
     if (state.activeView === 2) {
       return [
         {
+          id: 'x0-2',
+          getWorldPos: function () {
+            var x0 = state.l2.spX0.val;
+            return { x: x0, y: M.FUNCTIONS[state.l2.fn].eval(x0) };
+          },
+          onDrag: function (nx) {
+            var fn = M.FUNCTIONS[state.l2.fn];
+            var c = Math.max(fn.x0Min, Math.min(fn.x0Max, nx));
+            state.l2.x0 = c; state.l2.spX0.snap(c);
+            var el = $('l2-x0'); if (el) { el.value = c.toFixed(2); syncSliderTrack(el); }
+            clampView2Radius(fn, c);
+            updateView2DOM();
+          }
+        },
+        {
           id: 'x2',
           getWorldPos: function () {
             var x = state.l2.spX.val;
@@ -206,7 +242,22 @@
   }
 
   // 画布鼠标交互（全局透传，无遮挡）
-  canvas.addEventListener('mousedown', function (e) {
+  function bindPointer(el, handlers) {
+    if (window.PointerEvent) {
+      el.addEventListener('pointerdown', handlers.down);
+      window.addEventListener('pointermove', handlers.move);
+      window.addEventListener('pointerup', handlers.up);
+      el.addEventListener('pointercancel', handlers.up);
+      el.addEventListener('pointerleave', handlers.leave);
+    } else {
+      el.addEventListener('mousedown', handlers.down);
+      window.addEventListener('mousemove', handlers.move);
+      window.addEventListener('mouseup', handlers.up);
+      el.addEventListener('mouseleave', handlers.leave);
+    }
+  }
+
+  canvas.addEventListener('pointerdown', function (e) {
     if (state.activeView === 0) return;
     var hit = findHandleAt(e.clientX, e.clientY);
     if (hit) {
@@ -218,14 +269,14 @@
     state.dragStart = { x: e.clientX, y: e.clientY, view: Object.assign({}, curView()) };
   });
 
-  window.addEventListener('mousemove', function (e) {
-    state.mouseNorm.x = (e.clientX / Math.max(1, dim.width) - 0.5) * 2;
-    state.mouseNorm.y = (e.clientY / Math.max(1, dim.height) - 0.5) * 2;
-
-    if (state.activeView === 0) {
+  window.addEventListener('pointermove', function (e) {
+    if (state.activeView === 0 && !coverEntry) {
+      state.mouseNorm.x = 2 * e.clientX / dim.width - 1;
+      state.mouseNorm.y = 2 * e.clientY / dim.height - 1;
       state.l0.spX0.target = state.mouseNorm.x * 2.4;
+      if (reducedMotion.matches) state.l0.spX0.snap(state.l0.spX0.target);
+      return;
     }
-
     if (state.draggingHandle) {
       state.draggingHandle.onDrag(wx(e.clientX), wy(e.clientY));
       return;
@@ -254,7 +305,7 @@
     }
   });
 
-  window.addEventListener('mouseup', function () {
+  window.addEventListener('pointerup', function () {
     state.draggingView = false;
     if (state.draggingHandle) {
       state.draggingHandle = null;
@@ -262,7 +313,7 @@
     }
   });
 
-  canvas.addEventListener('mouseleave', function () {
+  canvas.addEventListener('pointerleave', function () {
     state.hoverWorld = null;
     if (state.activeView === 1) $('hover-readout').textContent = '';
   });
@@ -497,9 +548,35 @@
   }
 
   // ==================== 五大无边界舞台渲染 ====================
+  // The cover and chapter 01 share real curve coordinates so the camera
+  // can approach the expansion point and hand off the exact same viewport.
+  var coverEntry = null;
+  var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function coverFrame(progress) {
+    var s = state.l1;
+    var fn = M.FUNCTIONS[s.fn];
+    var y0 = fn.eval(s.x0);
+    if (!Number.isFinite(y0)) y0 = 0;
+    var base = fn.defaultView;
+    var narrow = dim.width <= 760;
+    var scale = 1 - 0.55 * progress;
+    var xFraction = (narrow ? 0.66 : 0.73) * (1 - progress) + 0.5 * progress;
+    var yFraction = (narrow ? 0.59 : 0.47) * (1 - progress) + 0.5 * progress;
+    var width = (base.xMax - base.xMin) * scale;
+    var height = (base.yMax - base.yMin) * scale;
+    return {
+      xMin: s.x0 - width * xFraction,
+      xMax: s.x0 + width * (1 - xFraction),
+      yMin: y0 - height * (1 - yFraction),
+      yMax: y0 + height * yFraction
+    };
+  }
+
   var MATRIX_GLYPHS = ['0', '1', '∑', '∂', 'π', 'ε', 'δ', '∞', 'e', '∫', 'θ', 'ξ'];
 
-  function renderView0(t) {
+  function renderOriginalCover(t) {
+    var opacity = ctx.globalAlpha;
     var w = dim.width;
     var h = dim.height;
     var cellW = 34;
@@ -587,12 +664,52 @@
       var sxp = u * w;
       var syp = heroWaveY(sxp) + Math.sin(t * 2 + pIdx) * 3;
       ctx.fillStyle = (pIdx % 3 === 0) ? '#d9b650' : '#ff8c78';
-      ctx.globalAlpha = 0.25 + 0.6 * Math.sin(u * Math.PI);
+      ctx.globalAlpha = opacity * (0.25 + 0.6 * Math.sin(u * Math.PI));
       ctx.beginPath();
       ctx.arc(sxp, syp, (pIdx % 4 === 0) ? 2.0 : 1.1, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
+  }
+
+  function renderView0(t, progress, fade) {
+    state.views[0] = coverFrame(progress);
+    var s = state.l1;
+    var fn = M.FUNCTIONS[s.fn];
+    var y0 = fn.eval(s.x0);
+    var x = sx(s.x0), y = sy(Number.isFinite(y0) ? y0 : 0);
+
+    ctx.save();
+    ctx.globalAlpha = 0.12 + 0.88 * fade;
+    drawOpenGrid();
+    ctx.restore();
+
+    drawCurve(fn.eval, 'rgba(249, 243, 231, 0.84)', 2.2, false);
+    var approximate = function (x) { return M.evalTaylor(s.fn, s.x0, s.n, x); };
+    if (fade < 1) drawCurve(approximate, 'rgba(234, 70, 49, ' + (0.36 * (1 - fade)).toFixed(3) + ')', 7, false);
+    drawCurve(approximate, '#e63329', 2.5, false);
+    drawMarker(s.x0, y0, '#5cd6a8', 5 + 2 * (1 - fade));
+  }
+
+  function startCoverEntry() {
+    if (state.activeView !== 0 || coverEntry) return;
+    if (reducedMotion.matches) {
+      enterApproximation();
+      return;
+    }
+    coverEntry = { start: null };
+    var overlay = $('cover-overlay');
+    overlay.classList.add('entering');
+    overlay.inert = true;
+  }
+
+  function enterApproximation() {
+    var s = state.l1;
+    s.spX0.snap(s.x0);
+    s.spN.snap(s.n);
+    state.views[1] = coverFrame(1);
+    switchView(1);
+    document.querySelector('.nav-tab[data-view="1"]').focus();
   }
 
   function renderView1(t) {
@@ -602,9 +719,13 @@
     var nFloat = s.spN.val;
     var x0 = s.spX0.val;
     var xTest = s.spX.val;
-    var polyFn = function (x) { return M.evalTaylorContinuous(s.fn, x0, nFloat, x); };
+    var radiusV = fn.radius ? fn.radius(x0) : NaN;
+    var polyRaw = function (x) { return M.evalTaylorContinuous(s.fn, x0, nFloat, x); };
+    var polyFn = Number.isFinite(radiusV)
+      ? function (x) { return Math.abs(x - x0) <= radiusV ? polyRaw(x) : NaN; }
+      : polyRaw;
 
-    if (fn.radius) drawConvergenceBand(x0, fn.radius(x0));
+    drawConvergenceBand(x0, radiusV);
     if (fn.asymptotes) fn.asymptotes.forEach(function (a) { drawAsymptote(a, 'x=' + a); });
 
     if (s.showGhosts) {
@@ -636,6 +757,23 @@
     drawMarker(xTest, pnT, '#e63329', 5.5);
     drawPin(x0, fn.eval(x0), -74, -22, 'x₀ ' + x0.toFixed(2), '#5cd6a8');
     drawPin(xTest, pnT, 14, -18, 'P' + s.n + ' ' + fmtVal(pnT, 3), '#d9b650');
+
+    // 收敛半径边界标注：|x-x₀| = R
+    if (Number.isFinite(radiusV) && radiusV > 0) {
+      ctx.save();
+      ctx.font = '12px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(92, 214, 168, 0.78)';
+      [x0 - radiusV, x0 + radiusV].forEach(function (bx) {
+        var px = sx(bx);
+        if (px > 46 && px < dim.width - 46) ctx.fillText('|x-x₀| = R', px, 30);
+      });
+      ctx.restore();
+    }
+    // 越界时直接标出“此处不收敛”，免得学生把竖直段当成渐近线
+    if (Number.isFinite(radiusV) && Math.abs(xTest - x0) > radiusV) {
+      drawPin(xTest, fn.eval(xTest), -96, -26, '|x-x₀| > R 级数发散', '#e63329');
+    }
 
     // 右下角无边框 cₖ(x-x₀)ᵏ 柱状谱
     var terms = M.evalTerms(s.fn, s.x0, s.n, s.x);
@@ -852,6 +990,32 @@
     ctx.restore();
   }
 
+  function drawInstrumentCard(x, y, w, h, title, accent) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 6, 9, 0.88)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = 'bold 12px Consolas, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = accent || 'rgba(243, 242, 238, 0.5)';
+    ctx.fillText(title, x + 12, y + 20);
+    ctx.restore();
+  }
+
+  function clampView2Radius(fn, x0) {
+    var rad = fn.radius ? fn.radius(x0) : Infinity;
+    if (!Number.isFinite(rad)) return;
+    var cap = Math.max(0.1, Math.min(2.5, rad * 0.85));
+    if (state.l2.r <= cap) return;
+    state.l2.r = Number(cap.toFixed(2));
+    var el = $('l2-r');
+    if (el) { el.value = state.l2.r; syncSliderTrack(el); $('l2-r-val').textContent = state.l2.r.toFixed(2); }
+  }
+
   function renderView4(t, dt) {
     var s = state.l4;
     if (s.mode === 'limit') {
@@ -866,15 +1030,45 @@
       drawPin(0, ev.exactLimit, 14, -18, 'lim=' + M.formatNum(ev.exactLimit, 4), '#5cd6a8');
       drawMarker(s.limX, ev.exactAtX, '#d9b650', 5);
 
-      // 右侧开放悬浮阶数柱
+      // 真极限水平渐近虚线，填满空屏并给出参照
+      var v4 = curView();
+      ctx.save();
+      ctx.setLineDash([7, 6]);
+      ctx.strokeStyle = 'rgba(92, 214, 168, 0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(sx(v4.xMin), sy(ev.exactLimit));
+      ctx.lineTo(sx(v4.xMax), sy(ev.exactLimit));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = 'bold 13px Consolas, monospace';
+      ctx.fillStyle = 'rgba(92, 214, 168, 0.85)';
+      ctx.fillText('y = ' + M.formatNum(ev.exactLimit, 4) + '（真极限）', sx(v4.xMin) + 14, sy(ev.exactLimit) - 12);
+      ctx.restore();
+
+      // 右侧独立仪表卡：阶数阶梯柱
       var crit = ev.caseInfo.criticalOrder;
-      var ox = dim.width * 0.66;
-      var oy = dim.height * 0.74;
-      var slot = Math.min(34, (dim.width * 0.24) / 6);
+      var cardX = dim.width * 0.56, cardY = dim.height * 0.155;
+      var cardW = dim.width * 0.40, cardH = dim.height * 0.44;
+      drawInstrumentCard(cardX, cardY, cardW, cardH, 'k 阶多项式离极限还差多少（越高越近）· 要 ' + crit + ' 阶才够', '#d9b650');
+      var ox = cardX + 26;
+      var oy = cardY + cardH - 34;
+      var slot = Math.min(46, (cardW - 52) / 6);
+      var maxBarH = Math.max(60, cardH * 0.74 - 34);
       ctx.font = 'bold 13px Consolas, monospace';
       for (var k = 1; k <= 6; k++) {
         var bx = ox + (k - 1) * slot;
-        var bh = 28 + k * 24;
+        // 该阶截断比值 g_k(x) 与真极限 L 的距离：越接近极限柱子越高
+        var tr = ev.caseInfo.evalTruncated(ev.testX, k);
+        var dist = Math.abs(tr.ratio - ev.exactAtX);
+        var score = 1;
+        if (isFinite(dist) && dist > 0) {
+          score = 1 - (Math.log10(dist) + 6) / 9;
+        } else if (!isFinite(dist)) {
+          score = 0;
+        }
+        score = Math.max(0, Math.min(1, score));
+        var bh = 16 + score * maxBarH;
         var by = oy - bh;
         var active = k <= s.limN;
         var isCrit = k === crit;
@@ -888,11 +1082,14 @@
       }
     } else if (s.mode === 'pendulum') {
       drawOpenGrid();
+      var pCardX = dim.width * 0.50, pCardY = dim.height * 0.105;
+      var pCardW = dim.width * 0.46, pCardH = dim.height * 0.615;
       var cmp = M.pendulumCompare(s.theta);
       drawCurve(function () { return s.tolPct; }, 'rgba(217,182,80,0.48)', 1.2, true);
       drawCurve(function (deg) { return deg < 0.2 ? 0 : M.pendulumCompare(deg).sinRelErr1 * 100; }, '#e63329', 2.3, false);
       drawCurve(function (deg) { return deg < 0.2 ? 0 : M.pendulumCompare(deg).periodRelErr0 * 100; }, '#d9b650', 2.0, false);
       drawCurve(function (deg) { return deg < 0.2 ? 0 : M.pendulumCompare(deg).sinRelErr3 * 100; }, '#5cd6a8', 2.0, false);
+      drawInstrumentCard(pCardX, pCardY, pCardW, pCardH, 'RK4 双摆：EXACT vs LIN', 'rgba(243,242,238,0.55)');
       drawMarker(s.theta, cmp.sinRelErr1 * 100, '#e63329', 5.5);
       drawPin(s.theta, cmp.sinRelErr1 * 100, 12, -16, (cmp.sinRelErr1 * 100).toFixed(2) + '%', '#e63329');
 
@@ -915,9 +1112,9 @@
       $('l4-f1-lin').textContent = 'LIN ' + linDeg.toFixed(1) + '°';
       $('l4-f1-drift').textContent = 'Δ ' + driftDeg.toFixed(1) + '°';
 
-      var pivX = dim.width * 0.56;
-      var pivY = dim.height * 0.14;
-      var rodLen = Math.min(dim.width * 0.28, dim.height * 0.54);
+      var pivX = pCardX + pCardW * 0.5;
+      var pivY = pCardY + pCardH * 0.18;
+      var rodLen = Math.min(pCardW * 0.40, pCardH * 0.72);
       var exX = pivX + rodLen * Math.sin(pend.thExact);
       var exY = pivY + rodLen * Math.cos(pend.thExact);
       var liX = pivX + rodLen * Math.sin(pend.thLin);
@@ -964,11 +1161,14 @@
       drawCurve(function (x) { return M.reducedSinTaylor(x, s.cpuN).approx; }, '#5cd6a8', 2.2, false);
       drawMarker(s.cpuX, Math.sin(s.cpuX), '#d9b650', 5.5, t);
 
-      // 开放式悬浮 π/2 折叠圆环
+      // 开放式悬浮 π/2 折叠圆环（独立仪表卡）
       var red = M.reducedSinTaylor(s.cpuX, s.cpuN);
-      var cx = dim.width * 0.72;
-      var cy = dim.height * 0.52;
-      var rad = Math.min(dim.width, dim.height) * 0.17;
+      var cCardX = dim.width * 0.56, cCardY = dim.height * 0.10;
+      var cCardW = dim.width * 0.40, cCardH = dim.height * 0.52;
+      drawInstrumentCard(cCardX, cCardY, cCardW, cCardH, 'π/2 折叠：x → r ∈ [-π/4, π/4]', '#5cd6a8');
+      var cx = cCardX + cCardW * 0.52;
+      var cy = cCardY + cCardH * 0.52;
+      var rad = Math.min(cCardW, cCardH) * 0.30;
 
       ctx.save();
       ctx.fillStyle = 'rgba(92, 214, 168, 0.12)';
@@ -1016,16 +1216,22 @@
       $('stage-formula').innerHTML = 'P<sub>n</sub>(x) = ∑<sub>k=0</sub><sup>n</sup> <span class="frac"><span class="num">f<sup>(k)</sup>(x<sub>0</sub>)</span><span class="den">k!</span></span>(x - x<sub>0</sub>)<sup>k</sup>';
       if (custom) appendCustomFormula(fn);
       else $('stage-formula').insertAdjacentHTML('beforeend', '<span class="formula-sep">·</span>' + fn.generalFormulaHTML);
-      $('live-formula').innerHTML = M.formatPolyHTML(s.fn, s.x0, s.n);
+      $('l1-poly-formula').innerHTML = M.formatPolyHTML(s.fn, s.x0, s.n);
     }
 
     var fx = fn.eval(s.x);
     var pn = M.evalTaylor(s.fn, s.x0, s.n, s.x);
     var err = Number.isFinite(fx) ? Math.abs(fx - pn) : NaN;
     var rad = custom ? NaN : fn.radius(s.x0);
-    $('l1-fx').textContent = custom && !Number.isFinite(fx) ? '—' : fmtVal(fx, 5);
-    $('l1-pn').textContent = custom && !Number.isFinite(pn) ? '—' : fmtVal(pn, 5);
-    $('l1-err').textContent = custom && !Number.isFinite(err) ? '—' : fmtVal(err, 5);
+    var fxStr = custom && !Number.isFinite(fx) ? '—' : fmtVal(fx, 5);
+    var pnStr = custom && !Number.isFinite(pn) ? '—' : fmtVal(pn, 5);
+    var errStr = custom && !Number.isFinite(err) ? '—' : fmtVal(err, 5);
+    $('l1-fx').textContent = fxStr;
+    $('l1-pn').textContent = pnStr;
+    $('l1-err').textContent = errStr;
+    $('l1-fx').classList.toggle('wide', fxStr.length > 6);
+    $('l1-pn').classList.toggle('wide', pnStr.length > 6);
+    $('l1-err').classList.toggle('wide', errStr.length > 6);
     $('l1-radius').textContent = custom ? '未计算' : Number.isFinite(rad) ? rad.toFixed(3) : '+∞';
     var note = '';
     if (custom && !Number.isFinite(pn)) note = '当前展开点或阶数无法计算';
@@ -1048,6 +1254,8 @@
     var next = Number(parts[0].replace('.', '')) + 1;
     return (next / 10000).toString() + 'e' + parts[1];
   }
+
+  window.__labState = state;
 
   function updateView2DOM() {
     var s = state.l2;
@@ -1105,13 +1313,13 @@
       $('l2-peano-bar').style.width = Math.max(2, Math.min(100, res.peanoRatio * 90)).toFixed(1) + '%';
 
       $('l2-bound-compare').textContent = (s.fn === 'sin' || s.fn === 'cos')
-        ? '精确界 ' + fmtVal(res.lagrangeBound, 4) + ' · M=1 界 ' + fmtVal(res.textbookBound, 4)
+        ? '按实测算 ' + fmtVal(res.lagrangeBound, 4) + ' · 按教材 M=1 算 ' + fmtVal(res.textbookBound, 4)
         : 'sup|f⁽ⁿ⁺¹⁾| = ' + fmtVal(res.M, 4);
 
       if (res.xiStatus === 'ok') {
         $('l2-xi').textContent = res.xi.toFixed(4);
         xiBanner.className = 'bare-status ok';
-        xiBanner.textContent = 'ξ* = ' + res.xi.toFixed(4) + ' · 残差 ' + res.xiResidual.toExponential(2);
+        xiBanner.textContent = 'ξ* = ' + res.xi.toFixed(4) + ' · 代回去差 ' + res.xiResidual.toExponential(2);
       } else if (res.xiStatus === 'at_center') {
         $('l2-xi').textContent = s.x0.toFixed(2);
         xiBanner.className = 'bare-status ok';
@@ -1123,17 +1331,17 @@
       }
     }
 
-    var budget = M.minOrderForTol(s.fn, s.x0, s.r, s.tol, 25);
+    var budget = M.minOrderForTol(s.fn, s.x0, Math.abs(s.x - s.x0), s.tol, 40, s.x);
     var bOut = $('l2-budget-out');
     if (!budget.valid) {
       bOut.className = 'bare-status err';
-      bOut.textContent = budget.reason;
+      bOut.textContent = '灰带盖不住这里，最少要几阶算不出 · ' + budget.reason;
     } else if (budget.nMin === null) {
       bOut.className = 'bare-status err';
-      bOut.textContent = custom ? '上界未能验证 n ≤ ' + budget.maxTested : 'n > ' + budget.maxTested + ' (' + fmtVal(budget.bound, 2) + ')';
+      bOut.textContent = custom ? '当前上界未能验证 n ≤ ' + budget.maxTested : budget.maxTested + ' 阶都不够（还差 ' + fmtVal(budget.bound, 2) + '）';
     } else {
       bOut.className = 'bare-status accent';
-      bOut.textContent = custom ? 'n = ' + budget.nMin + ' 时已验证误差 ≤ ' + s.tol.toExponential(0) : 'n_min = ' + budget.nMin + ' (≤ ' + s.tol.toExponential(0) + ')';
+      bOut.textContent = custom ? 'n = ' + budget.nMin + ' 时已验证误差 ≤ ' + s.tol.toExponential(0) : '要 ' + budget.nMin + ' 阶才够（误差 < ' + s.tol.toExponential(0) + '）';
     }
   }
 
@@ -1189,9 +1397,9 @@
       $('l3-cauchy-shift').textContent = s.cauchyShifted ? 'x₀ = 0.8' : 'x₀ = 0';
       $('l3-radius').textContent = s.cauchyShifted ? '0.800' : '0 (Pₙ≡0)';
       $('l3-cause').textContent = 'z=0';
-      fHTML = s.cauchyShifted ? 'e<sup>-1/x²</sup> · x₀=0.8' : 'f(x)=e<sup>-1/x²</sup> · f<sup>(k)</sup>(0)≡0';
+      fHTML = s.cauchyShifted ? 'e<sup>-1/x²</sup> · x₀=0.8' : 'f(x)=e<sup>-1/x²</sup>　平坦函数 · f<sup>(k)</sup>(0)≡0';
       $('l3-case-summary').className = s.cauchyShifted ? 'bare-status ok' : 'bare-status err';
-      $('l3-case-summary').textContent = s.cauchyShifted ? 'x₀=0.8 局部解析 · R=0.8' : '无穷可微但非解析';
+      $('l3-case-summary').textContent = s.cauchyShifted ? 'x₀=0.8 就能展开了 · R=0.8' : '平坦函数：处处可导，却展不开';
     } else if (s.caseId === 'runge') {
       var a = s.param;
       var rad = 1 / Math.sqrt(a);
@@ -1201,7 +1409,7 @@
       $('l3-cause').textContent = '±i/√a';
       fHTML = '<span class="frac"><span class="num">1</span><span class="den">1+' + a.toFixed(2) + 'x²</span></span> · |x| &lt; ' + rad.toFixed(3);
       $('l3-case-summary').className = 'bare-status err';
-      $('l3-case-summary').textContent = '虚轴极点限制收敛半径';
+      $('l3-case-summary').textContent = '虚轴上的极点卡住了范围';
     } else if (s.caseId === 'boundary_ln') {
       $('l3-radius').textContent = '1 · (-1, 1]';
       $('l3-cause').textContent = 'z=-1';
@@ -1220,7 +1428,7 @@
       $('l3-cause').textContent = '±iε';
       fHTML = '√(x² + ε²) · R=ε';
       $('l3-case-summary').className = 'bare-status';
-      $('l3-case-summary').textContent = 'ε→0 逼近 |x|，半径坍缩';
+      $('l3-case-summary').textContent = 'ε→0 时逼近 |x|，范围缩到 0';
     }
     if (state.activeView === 3) {
       $('stage-formula').innerHTML = 'R = lim<sub>k→∞</sub> <span class="frac"><span class="num">|c<sub>k</sub>|</span><span class="den">|c<sub>k+1</sub>|</span></span> = dist(z<sub>0</sub>, 奇点)';
@@ -1268,7 +1476,7 @@
       fHTML = ev.caseInfo.exprHTML + ' = <strong>' + ev.caseInfo.limitText + '</strong>';
       var st = $('l4-lim-status');
       st.className = ev.sufficient ? 'bare-status ok' : 'bare-status err';
-      st.textContent = (ev.sufficient ? 'PASS · k≥' : 'FAIL · k<') + ev.caseInfo.criticalOrder + ' · g=' + fmtVal(ev.exactAtX, 4);
+      st.textContent = (ev.sufficient ? '够用了 · g_k=' : '阶数不够 · g_k=') + fmtVal(ev.truncRatio, 4);
     } else if (s.mode === 'pendulum') {
       $('l4-theta-val').textContent = s.theta + '°';
       $('l4-tol-pct-val').textContent = s.tolPct.toFixed(1) + '%';
@@ -1277,7 +1485,7 @@
       $('l4-sin3-err').textContent = (cmp.sinRelErr3 * 100).toFixed(4) + '%';
       $('l4-period-exact').textContent = cmp.periodExact.toFixed(5);
       $('l4-period0-err').textContent = (cmp.periodRelErr0 * 100).toFixed(3) + '%';
-      $('l4-safe-angles').textContent = '≤' + s.tolPct.toFixed(1) + '%: θ ≤ ' + M.findSafeAngleDeg('sin1', s.tolPct).toFixed(1) + '°';
+      $('l4-safe-angles').textContent = '误差 ≤' + s.tolPct.toFixed(1) + '% 时，θ 不超过 ' + M.findSafeAngleDeg('sin1', s.tolPct).toFixed(1) + '°';
       sHTML = 'θ̈ + <span class="frac"><span class="num">g</span><span class="den">L</span></span>sin θ = 0<span class="formula-sep">·</span>sin θ = θ - <span class="frac"><span class="num">θ<sup>3</sup></span><span class="den">6</span></span> + <span class="frac"><span class="num">θ<sup>5</sup></span><span class="den">120</span></span> - …';
       fHTML = 'sinθ ≈ θ - θ³/6 &nbsp;|&nbsp; T/T₀ = 1/AGM(1, cos(θ/2))';
     } else {
@@ -1308,12 +1516,18 @@
 
   function switchView(idx) {
     if (state.l1.playing && idx !== 1) toggleView1Play();
+    coverEntry = null;
     state.activeView = idx;
 
     document.querySelectorAll('.nav-tab').forEach(function (b) {
       b.classList.toggle('active', Number(b.getAttribute('data-view')) === idx);
     });
-    $('cover-overlay').classList.toggle('hidden', idx !== 0);
+    var overlay = $('cover-overlay');
+    overlay.classList.remove('entering');
+    overlay.classList.toggle('hidden', idx !== 0);
+    overlay.inert = idx !== 0;
+    $('l1-poly-details').hidden = idx !== 1;
+    $('live-formula').hidden = idx === 1;
     for (var i = 1; i <= 4; i++) {
       $('tele-' + i).classList.toggle('active', idx === i);
       $('ctrl-' + i).classList.toggle('active', idx === i);
@@ -1368,9 +1582,31 @@
     ctx.fillStyle = '#050507';
     ctx.fillRect(0, 0, dim.width, dim.height);
 
+    var entryProgress = 0;
+    if (coverEntry) {
+      if (coverEntry.start === null) coverEntry.start = ts;
+      entryProgress = Math.min(1, (ts - coverEntry.start) / 1040);
+      if (entryProgress >= 1 || reducedMotion.matches) enterApproximation();
+    }
+
     if (state.activeView === 0) {
       state.l0.spX0.step(dt);
-      renderView0(t);
+      var coverTime = reducedMotion.matches ? 0 : t;
+      if (coverEntry) {
+        var zoom = entryProgress * entryProgress * (3 - 2 * entryProgress);
+        var blend = Math.min(1, entryProgress * 2.5);
+        ctx.save();
+        ctx.globalAlpha = 1 - blend;
+        ctx.translate(dim.width * 0.6, dim.height * 0.58);
+        ctx.scale(1 + zoom, 1 + zoom);
+        ctx.translate(-dim.width * 0.6, -dim.height * 0.58);
+        renderOriginalCover(coverTime);
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = blend;
+        renderView0(coverTime, zoom, entryProgress);
+        ctx.restore();
+      } else renderOriginalCover(coverTime);
     } else if (state.activeView === 1) {
       state.l1.spN.step(dt);
       state.l1.spX0.step(dt);
@@ -1398,22 +1634,24 @@
       switchView(Number(el.getAttribute('data-view')));
     });
   });
-  $('btn-start-lab').addEventListener('click', function () { switchView(1); });
+  $('btn-start-lab').addEventListener('click', startCoverEntry);
   $('btn-notes').addEventListener('click', function () { toggleNotes(); });
   $('btn-close-notes').addEventListener('click', function () { toggleNotes(false); });
   $('btn-reset-view').addEventListener('click', resetActiveView);
   $('btn-big-screen').addEventListener('click', function () {
-    document.body.classList.toggle('big-screen');
-    this.classList.toggle('active', document.body.classList.contains('big-screen'));
+    var on = document.body.classList.toggle('big-screen');
+    document.documentElement.classList.toggle('big-screen', on);
+    state.uiScale = on ? 1.16 : 1;
+    this.classList.toggle('active', on);
+    this.title = on ? '大屏字号：开（再按 F 关闭）' : '大屏字号：关（按 F 打开）';
   });
 
+  var customFormOpen = { 1: false, 2: false };
   function syncCustomForm() {
     var view = state.activeView;
-    var show = (view === 1 || view === 2) && state['l' + view].fn === 'custom';
-    $('custom-form').hidden = !show;
-    document.querySelectorAll('.pill[data-fn="custom"]').forEach(function (button) {
-      button.setAttribute('aria-expanded', show && button.closest('.ctrl-strip').classList.contains('active'));
-    });
+    $('custom-form').hidden = !customFormOpen[view];
+    $('l1-custom-toggle').setAttribute('aria-expanded', view === 1 && customFormOpen[1]);
+    $('l2-custom-toggle').setAttribute('aria-expanded', view === 2 && customFormOpen[2]);
   }
 
   function selectFunction(view, key) {
@@ -1444,8 +1682,10 @@
     x0El.value = center;
     syncSliderTrack(x0El);
     if (view === 1) updateView1DOM();
-    else updateView2DOM();
-    syncCustomForm();
+    else {
+      clampView2Radius(fn, center);
+      updateView2DOM();
+    }
   }
 
   [1, 2].forEach(function (view) {
@@ -1453,13 +1693,17 @@
       button.addEventListener('click', function () {
         var key = button.getAttribute('data-fn');
         if (key !== 'custom') {
+          customFormOpen[view] = false;
+          syncCustomForm();
           selectFunction(view, key);
           return;
         }
-        if (M.FUNCTIONS.custom && state['l' + view].fn !== 'custom') selectFunction(view, key);
-        $('custom-form').hidden = false;
-        button.setAttribute('aria-expanded', 'true');
-        $('custom-expression').focus();
+        customFormOpen[view] = !customFormOpen[view];
+        syncCustomForm();
+        if (customFormOpen[view]) {
+          if (M.FUNCTIONS.custom && state['l' + view].fn !== 'custom') selectFunction(view, key);
+          $('custom-expression').focus();
+        }
       });
     });
   });
@@ -1468,7 +1712,6 @@
     event.preventDefault();
     var input = $('custom-expression');
     var error = $('custom-error');
-    var first = !M.FUNCTIONS.custom;
     try {
       M.setCustomFunction(input.value);
     } catch (err) {
@@ -1479,9 +1722,8 @@
     }
     error.hidden = true;
     input.removeAttribute('aria-invalid');
-    [1, 2].forEach(function (view) {
-      if (first || state.activeView === view || state['l' + view].fn === 'custom') selectFunction(view, 'custom');
-    });
+    selectFunction(1, 'custom');
+    selectFunction(2, 'custom');
   });
   $('custom-expression').addEventListener('input', function () {
     $('custom-error').hidden = true;
@@ -1503,7 +1745,11 @@
 
   // 02
   $('l2-n').addEventListener('input', function (e) { state.l2.n = Number(e.target.value); state.l2.spN.target = state.l2.n; syncSliderTrack(e.target); updateView2DOM(); });
-  $('l2-x0').addEventListener('input', function (e) { state.l2.x0 = Number(e.target.value); state.l2.spX0.target = state.l2.x0; syncSliderTrack(e.target); updateView2DOM(); });
+  $('l2-x0').addEventListener('input', function (e) {
+    state.l2.x0 = Number(e.target.value); state.l2.spX0.target = state.l2.x0;
+    syncSliderTrack(e.target); clampView2Radius(M.FUNCTIONS[state.l2.fn], state.l2.x0);
+    updateView2DOM();
+  });
   $('l2-x').addEventListener('input', function (e) { state.l2.x = Number(e.target.value); state.l2.spX.target = state.l2.x; syncSliderTrack(e.target); updateView2DOM(); });
   $('l2-r').addEventListener('input', function (e) { state.l2.r = Number(e.target.value); syncSliderTrack(e.target); updateView2DOM(); });
   $('l2-tol').addEventListener('change', function (e) { state.l2.tol = Number(e.target.value); updateView2DOM(); });
@@ -1543,7 +1789,7 @@
 
   // 快捷键
   window.addEventListener('keydown', function (e) {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'SUMMARY' || e.target.id === 'l1-poly-formula')) return;
     if (e.key >= '0' && e.key <= '4') switchView(Number(e.key));
     else if (e.key === 'n' || e.key === 'N') toggleNotes();
     else if (e.key === 'Escape') toggleNotes(false);

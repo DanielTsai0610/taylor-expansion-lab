@@ -48,8 +48,12 @@
           ? { type: 'number', value: -left.value, exact: left.exact } : { type: 'negate', left: left };
       } else throw new Error('语法错误：此处需要数字、x 或函数');
 
-      while (Object.hasOwn(binding, tokens[cursor]) && binding[tokens[cursor]] >= minimum) {
-        var op = tokens[cursor++];
+      while (cursor < tokens.length) {
+        var next = tokens[cursor];
+        var implicit = next === '(' || next === 'x' || Object.hasOwn(constants, next) || Object.hasOwn(functions, next);
+        var op = implicit ? '*' : next;
+        if (!Object.hasOwn(binding, op) || binding[op] < minimum) break;
+        if (!implicit) cursor++;
         var right = expression(binding[op] + (op === '^' ? 0 : 1));
         if (op === '^' && right.type === 'number' && right.exact) {
           left = { type: 'integerPower', left: left, value: right.value };
@@ -59,7 +63,7 @@
     }
 
     var tree = expression(0);
-    if (cursor !== tokens.length) throw new Error('语法错误：乘法请写 *，例如 2*x');
+    if (cursor !== tokens.length) throw new Error('语法错误：请检查运算符或括号');
     return tree;
   }
 
@@ -281,7 +285,7 @@
   }
 
   function compile(source) {
-    var tree = parse(source.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/'));
+    var tree = parse(source.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, ' pi '));
     var cachedCenter, cachedCoeffs;
     var intervalCache = [];
     return {
