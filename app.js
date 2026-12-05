@@ -604,7 +604,7 @@
     var xTest = s.spX.val;
     var polyFn = function (x) { return M.evalTaylorContinuous(s.fn, x0, nFloat, x); };
 
-    drawConvergenceBand(x0, fn.radius(x0));
+    if (fn.radius) drawConvergenceBand(x0, fn.radius(x0));
     if (fn.asymptotes) fn.asymptotes.forEach(function (a) { drawAsymptote(a, 'x=' + a); });
 
     if (s.showGhosts) {
@@ -656,6 +656,7 @@
     var slot = bwArea / Math.max(1, terms.length);
     var barW = Math.max(4, Math.min(18, slot * 0.58));
     terms.forEach(function (tr, idx) {
+      if (!Number.isFinite(tr.value)) return;
       var cx = bx0 + (idx + 0.5) * slot;
       var hBar = (tr.value / maxAbs) * (bh * 0.45);
       ctx.fillStyle = tr.value >= 0 ? '#5cd6a8' : '#e63329';
@@ -672,10 +673,15 @@
     var xTest = s.spX.val;
     var nFloat = s.spN.val;
     var res = M.analyzeRemainder(s.fn, s.x0, s.n, s.x);
+    var custom = s.fn === 'custom';
 
     if (fn.asymptotes) fn.asymptotes.forEach(function (a) { drawAsymptote(a, 'x=' + a); });
 
     var boundFn = function (x) {
+      if (custom) {
+        if (!Number.isFinite(res.lagrangeBound) || x < Math.min(x0, xTest) || x > Math.max(x0, xTest)) return NaN;
+        return M.scaleCustomBound(res.boundCoefficient, Math.abs(x - x0), s.n + 1);
+      }
       var sup = M.lagrangeSupDeriv(s.fn, s.n + 1, x0, x);
       if (!Number.isFinite(sup)) return NaN;
       return sup * Math.pow(Math.abs(x - x0), s.n + 1) / M.factorial(s.n + 1);
@@ -716,7 +722,7 @@
 
     ctx.fillStyle = 'rgba(243, 242, 238, 0.52)';
     ctx.font = 'bold 13px Consolas, monospace';
-    ctx.fillText('log₁₀|Rₖ|  vs  Lagrange', bx0, by0 - 8);
+    ctx.fillText(custom && !Number.isFinite(res.lagrangeBound) ? 'log₁₀|Rₖ|' : 'log₁₀|Rₖ|  vs  Lagrange', bx0, by0 - 8);
 
     var slot = bwArea / orders;
     var barW = Math.max(6, slot * 0.48);
@@ -731,14 +737,15 @@
       var syA = mapY(aLog);
       ctx.fillStyle = k === s.n ? '#d9b650' : 'rgba(230, 51, 41, 0.72)';
       ctx.fillRect(cx - barW / 2, syA, barW, baseY - syA);
-      boundPts.push([cx, mapY(bLog)]);
+      boundPts.push([cx, r.valid && Number.isFinite(r.lagrangeBound) ? mapY(bLog) : NaN]);
     }
 
     ctx.strokeStyle = '#d9b650';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     boundPts.forEach(function (pt, idx) {
-      if (idx === 0) ctx.moveTo(pt[0], pt[1]);
+      if (!Number.isFinite(pt[1])) return;
+      if (idx === 0 || !Number.isFinite(boundPts[idx - 1][1])) ctx.moveTo(pt[0], pt[1]);
       else ctx.lineTo(pt[0], pt[1]);
     });
     ctx.stroke();
@@ -1001,33 +1008,66 @@
   function updateView1DOM() {
     var s = state.l1;
     var fn = M.FUNCTIONS[s.fn];
+    var custom = s.fn === 'custom';
     $('l1-n-val').textContent = s.n;
     $('l1-x0-val').textContent = s.x0.toFixed(2);
     $('l1-x-val').textContent = s.x.toFixed(2);
     if (state.activeView === 1) {
-      $('stage-formula').innerHTML = 'P<sub>n</sub>(x) = ∑<sub>k=0</sub><sup>n</sup> <span class="frac"><span class="num">f<sup>(k)</sup>(x<sub>0</sub>)</span><span class="den">k!</span></span>(x - x<sub>0</sub>)<sup>k</sup><span class="formula-sep">·</span>' + fn.generalFormulaHTML;
+      $('stage-formula').innerHTML = 'P<sub>n</sub>(x) = ∑<sub>k=0</sub><sup>n</sup> <span class="frac"><span class="num">f<sup>(k)</sup>(x<sub>0</sub>)</span><span class="den">k!</span></span>(x - x<sub>0</sub>)<sup>k</sup>';
+      if (custom) appendCustomFormula(fn);
+      else $('stage-formula').insertAdjacentHTML('beforeend', '<span class="formula-sep">·</span>' + fn.generalFormulaHTML);
       $('live-formula').innerHTML = M.formatPolyHTML(s.fn, s.x0, s.n);
     }
 
     var fx = fn.eval(s.x);
     var pn = M.evalTaylor(s.fn, s.x0, s.n, s.x);
     var err = Number.isFinite(fx) ? Math.abs(fx - pn) : NaN;
-    var rad = fn.radius(s.x0);
-    $('l1-fx').textContent = fmtVal(fx, 5);
-    $('l1-pn').textContent = fmtVal(pn, 5);
-    $('l1-err').textContent = fmtVal(err, 5);
-    $('l1-radius').textContent = Number.isFinite(rad) ? rad.toFixed(3) : '+∞';
+    var rad = custom ? NaN : fn.radius(s.x0);
+    $('l1-fx').textContent = custom && !Number.isFinite(fx) ? '—' : fmtVal(fx, 5);
+    $('l1-pn').textContent = custom && !Number.isFinite(pn) ? '—' : fmtVal(pn, 5);
+    $('l1-err').textContent = custom && !Number.isFinite(err) ? '—' : fmtVal(err, 5);
+    $('l1-radius').textContent = custom ? '未计算' : Number.isFinite(rad) ? rad.toFixed(3) : '+∞';
+    var note = '';
+    if (custom && !Number.isFinite(pn)) note = '当前展开点或阶数无法计算';
+    else if (custom && !Number.isFinite(fx)) note = '当前测试点的函数值无法计算';
+    $('l1-custom-note').textContent = note;
+  }
+
+  function appendCustomFormula(fn) {
+    var formula = document.createElement('span');
+    formula.className = 'custom-formula-label';
+    formula.textContent = 'f(x) = ' + fn.source;
+    $('stage-formula').appendChild(formula);
+  }
+
+  function formatUpperBound(value) {
+    if (value === 0) return '0';
+    var printed = value.toExponential(4);
+    if (Number(printed) >= value) return printed;
+    var parts = printed.split('e');
+    var next = Number(parts[0].replace('.', '')) + 1;
+    return (next / 10000).toString() + 'e' + parts[1];
   }
 
   function updateView2DOM() {
     var s = state.l2;
+    var custom = s.fn === 'custom';
+    // The custom envelope and polynomial must use the same center and order.
+    if (custom) {
+      s.spX0.snap(s.x0);
+      s.spN.snap(s.n);
+      s.spX.snap(s.x);
+    }
     $('l2-n-val').textContent = s.n;
     $('l2-x0-val').textContent = s.x0.toFixed(2);
     $('l2-x-val').textContent = s.x.toFixed(2);
     $('l2-r-val').textContent = s.r.toFixed(2);
     if (state.activeView === 2) {
       $('stage-formula').innerHTML = 'f(x) = P<sub>n</sub>(x) + R<sub>n</sub>(x)<span class="formula-sep">·</span>|R<sub>n</sub>(x)| ≤ <span class="frac"><span class="num">M<sub>n+1</sub></span><span class="den">(n+1)!</span></span>|x - x<sub>0</sub>|<sup>n+1</sup>';
-      $('live-formula').innerHTML = 'Rₙ(x) = o((x-x₀)ⁿ) &nbsp;|&nbsp; <span class="frac"><span class="num">f<sup>(n+1)</sup>(ξ)</span><span class="den">(n+1)!</span></span>(x-x₀)<sup>n+1</sup>';
+      if (custom) {
+        appendCustomFormula(M.FUNCTIONS.custom);
+        $('live-formula').innerHTML = 'R<sub>n</sub>(x) = f(x) − P<sub>n</sub>(x) &nbsp;|&nbsp; ' + M.formatPolyHTML('custom', s.x0, s.n);
+      } else $('live-formula').innerHTML = 'Rₙ(x) = o((x-x₀)ⁿ) &nbsp;|&nbsp; <span class="frac"><span class="num">f<sup>(n+1)</sup>(ξ)</span><span class="den">(n+1)!</span></span>(x-x₀)<sup>n+1</sup>';
     }
 
     var res = M.analyzeRemainder(s.fn, s.x0, s.n, s.x);
@@ -1044,6 +1084,17 @@
       $('l2-peano-bar').style.width = '100%';
       xiBanner.className = 'bare-status err';
       xiBanner.textContent = res.reason;
+    } else if (custom) {
+      var certified = Number.isFinite(res.lagrangeBound);
+      $('l2-stack-prev').textContent = 'P' + s.n + ' ≈ ' + fmtVal(res.pn, 5);
+      $('l2-stack-cur').textContent = 'R' + s.n + ' ≈ ' + fmtVal(res.actualError, 5);
+      $('l2-stack-bound').textContent = certified ? '|Rₙ| ≤ ' + formatUpperBound(res.lagrangeBound) : '上界未验证';
+      $('l2-peano-ratio').textContent = Number.isFinite(res.peanoRatio) ? fmtVal(res.peanoRatio, 5) : '—';
+      $('l2-peano-bar').style.width = Number.isFinite(res.peanoRatio) ? Math.min(100, res.peanoRatio * 90) + '%' : '0%';
+      $('l2-xi').textContent = '—';
+      xiBanner.className = 'bare-status';
+      xiBanner.textContent = s.x === s.x0 ? 'x = x₀ · Rₙ = 0' : '自定义函数未求 ξ*';
+      $('l2-bound-compare').textContent = certified ? '区间导数上界' : '当前区间无法验证导数界';
     } else {
       $('l2-stack-prev').textContent = prevRes && prevRes.valid
         ? ('R' + (s.n - 1) + ' ' + fmtVal(Math.abs(prevRes.actualError), 4))
@@ -1079,10 +1130,10 @@
       bOut.textContent = budget.reason;
     } else if (budget.nMin === null) {
       bOut.className = 'bare-status err';
-      bOut.textContent = 'n > ' + budget.maxTested + ' (' + fmtVal(budget.bound, 2) + ')';
+      bOut.textContent = custom ? '上界未能验证 n ≤ ' + budget.maxTested : 'n > ' + budget.maxTested + ' (' + fmtVal(budget.bound, 2) + ')';
     } else {
       bOut.className = 'bare-status accent';
-      bOut.textContent = 'n_min = ' + budget.nMin + ' (≤ ' + s.tol.toExponential(0) + ')';
+      bOut.textContent = custom ? 'n = ' + budget.nMin + ' 时已验证误差 ≤ ' + s.tol.toExponential(0) : 'n_min = ' + budget.nMin + ' (≤ ' + s.tol.toExponential(0) + ')';
     }
   }
 
@@ -1267,6 +1318,7 @@
       $('tele-' + i).classList.toggle('active', idx === i);
       $('ctrl-' + i).classList.toggle('active', idx === i);
     }
+    syncCustomForm();
 
     if (idx === 0) {
       $('stage-formula').innerHTML = '';
@@ -1355,23 +1407,88 @@
     this.classList.toggle('active', document.body.classList.contains('big-screen'));
   });
 
-  // 01
-  document.querySelectorAll('#l1-fn-pills .pill').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      document.querySelectorAll('#l1-fn-pills .pill').forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      var key = btn.getAttribute('data-fn');
-      var fn = M.FUNCTIONS[key];
-      state.l1.fn = key;
-      state.l1.x0 = fn.defaultX0;
-      state.l1.spX0.target = fn.defaultX0;
-      var x0El = $('l1-x0');
-      x0El.min = fn.x0Min; x0El.max = fn.x0Max; x0El.value = fn.defaultX0;
-      syncSliderTrack(x0El);
-      state.views[1] = Object.assign({}, fn.defaultView);
-      updateView1DOM();
+  function syncCustomForm() {
+    var view = state.activeView;
+    var show = (view === 1 || view === 2) && state['l' + view].fn === 'custom';
+    $('custom-form').hidden = !show;
+    document.querySelectorAll('.pill[data-fn="custom"]').forEach(function (button) {
+      button.setAttribute('aria-expanded', show && button.closest('.ctrl-strip').classList.contains('active'));
+    });
+  }
+
+  function selectFunction(view, key) {
+    var s = state['l' + view];
+    var fn = M.FUNCTIONS[key];
+    var x0El = $('l' + view + '-x0');
+    var custom = key === 'custom';
+    document.querySelectorAll('#l' + view + '-fn-pills .pill').forEach(function (button) {
+      button.classList.toggle('active', button.getAttribute('data-fn') === key);
+    });
+    var min = view === 2 ? Math.max(-2.5, fn.x0Min) : fn.x0Min;
+    var max = view === 2 ? Math.min(2.5, fn.x0Max) : fn.x0Max;
+    var center = fn.defaultX0;
+    if (custom) {
+      var current = Math.min(max, Math.max(min, s.x0));
+      center = [current, 0, 1, -1, 2, -2].find(function (x) {
+        return Number.isFinite(fn.eval(x)) && Number.isFinite(fn.coeff(1, x));
+      });
+      if (center === undefined) center = current;
+    }
+    if (!custom || s.fn !== key) state.views[view] = Object.assign({}, fn.defaultView);
+    s.fn = key;
+    s.x0 = center;
+    if (custom) s.spX0.snap(center);
+    else s.spX0.target = center;
+    x0El.min = min;
+    x0El.max = max;
+    x0El.value = center;
+    syncSliderTrack(x0El);
+    if (view === 1) updateView1DOM();
+    else updateView2DOM();
+    syncCustomForm();
+  }
+
+  [1, 2].forEach(function (view) {
+    document.querySelectorAll('#l' + view + '-fn-pills .pill').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var key = button.getAttribute('data-fn');
+        if (key !== 'custom') {
+          selectFunction(view, key);
+          return;
+        }
+        if (M.FUNCTIONS.custom && state['l' + view].fn !== 'custom') selectFunction(view, key);
+        $('custom-form').hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+        $('custom-expression').focus();
+      });
     });
   });
+
+  $('custom-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var input = $('custom-expression');
+    var error = $('custom-error');
+    var first = !M.FUNCTIONS.custom;
+    try {
+      M.setCustomFunction(input.value);
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+      return;
+    }
+    error.hidden = true;
+    input.removeAttribute('aria-invalid');
+    [1, 2].forEach(function (view) {
+      if (first || state.activeView === view || state['l' + view].fn === 'custom') selectFunction(view, 'custom');
+    });
+  });
+  $('custom-expression').addEventListener('input', function () {
+    $('custom-error').hidden = true;
+    this.removeAttribute('aria-invalid');
+  });
+
+  // 01
   $('l1-n').addEventListener('input', function (e) { state.l1.n = Number(e.target.value); state.l1.spN.target = state.l1.n; syncSliderTrack(e.target); updateView1DOM(); });
   $('l1-x0').addEventListener('input', function (e) { state.l1.x0 = Number(e.target.value); state.l1.spX0.target = state.l1.x0; syncSliderTrack(e.target); updateView1DOM(); });
   $('l1-x').addEventListener('input', function (e) { state.l1.x = Number(e.target.value); state.l1.spX.target = state.l1.x; syncSliderTrack(e.target); updateView1DOM(); });
@@ -1385,22 +1502,6 @@
   });
 
   // 02
-  document.querySelectorAll('#l2-fn-pills .pill').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      document.querySelectorAll('#l2-fn-pills .pill').forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      var key = btn.getAttribute('data-fn');
-      var fn = M.FUNCTIONS[key];
-      state.l2.fn = key;
-      state.l2.x0 = fn.defaultX0;
-      state.l2.spX0.target = fn.defaultX0;
-      var x0El = $('l2-x0');
-      x0El.min = Math.max(-2.5, fn.x0Min); x0El.max = Math.min(2.5, fn.x0Max); x0El.value = fn.defaultX0;
-      syncSliderTrack(x0El);
-      state.views[2] = Object.assign({}, fn.defaultView);
-      updateView2DOM();
-    });
-  });
   $('l2-n').addEventListener('input', function (e) { state.l2.n = Number(e.target.value); state.l2.spN.target = state.l2.n; syncSliderTrack(e.target); updateView2DOM(); });
   $('l2-x0').addEventListener('input', function (e) { state.l2.x0 = Number(e.target.value); state.l2.spX0.target = state.l2.x0; syncSliderTrack(e.target); updateView2DOM(); });
   $('l2-x').addEventListener('input', function (e) { state.l2.x = Number(e.target.value); state.l2.spX.target = state.l2.x; syncSliderTrack(e.target); updateView2DOM(); });

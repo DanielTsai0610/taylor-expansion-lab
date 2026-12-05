@@ -134,7 +134,9 @@ check('Static: Offline zero-CDN & DOM ID binding integrity', function () {
   var appJs = fs.readFileSync(path.join(dir, 'app.js'), 'utf8');
 
   assert(!/type\s*=\s*["']module["']/i.test(html), 'index.html must not use type="module"');
-  [html, css, mathJs, appJs].forEach(function (src) {
+  var customJs = fs.readFileSync(path.join(dir, 'custom.js'), 'utf8');
+  assert(html.indexOf('src="custom.js"') >= 0 && html.indexOf('src="custom.js"') < html.indexOf('src="math.js"'));
+  [html, css, customJs, mathJs, appJs].forEach(function (src) {
     assert(!/https?:\/\//i.test(src), 'External URL found in deliverable files');
   });
 
@@ -168,6 +170,38 @@ check('Motion: Continuous curve morphing & RK4 pendulum energy conservation', fu
   var eEnd = 0.5 * nl.omega * nl.omega + gOverL * (1 - Math.cos(nl.theta));
   assert(Math.abs(eEnd - e0) < 1e-6, 'RK4 energy drift too high: ' + Math.abs(eEnd - e0));
   assert(Math.abs(nl.theta - lin.theta) > 0.1, 'Large-angle linear vs nonlinear phase should diverge');
+});
+
+check('Custom formulas: coefficients, domains, and Lagrange bounds', function () {
+  M.setCustomFunction('sin(x) + x^2');
+  assert(Math.abs(M.evalTaylor('custom', 0, 30, 1.5) - (Math.sin(1.5) + 2.25)) < 1e-12);
+  assert(M.formatPolyHTML('custom', 0, 30).includes('<sup>29</sup>'));
+  var remainder = M.analyzeRemainder('custom', 0, 3, 1);
+  assert(remainder.valid && remainder.lagrangeBound >= Math.abs(remainder.actualError));
+  assert(M.minOrderForTol('custom', 0, 1, 1e-4).nMin > 3);
+
+  M.setCustomFunction('exp(-x^2)');
+  assert(Math.abs(M.evalTaylor('custom', 0, 30, 1.5) - Math.exp(-2.25)) < 3e-8);
+  assert(Math.abs(M.evalTaylor('custom', 0.5, 16, 0.8) - Math.exp(-0.64)) < 1e-13);
+  assert.throws(function () { M.setCustomFunction('x.constructor(1)'); }, /字符|语法/);
+  assert.strictEqual(M.FUNCTIONS.custom.eval(0), 1);
+
+  M.setCustomFunction('1/(x-1)');
+  var crossesPole = M.analyzeRemainder('custom', 0, 3, 2);
+  assert(crossesPole.valid && crossesPole.actualError === 16);
+  assert(Number.isNaN(crossesPole.lagrangeBound));
+  assert(!M.minOrderForTol('custom', 0, 1, 1e-4).valid);
+  assert(!M.analyzeRemainder('custom', 1, 3, 2).valid);
+
+  M.setCustomFunction('ln(x)');
+  assert.strictEqual(M.formatPolyHTML('custom', 0, 3).includes('无法'), true);
+  assert(Number.isNaN(M.FUNCTIONS.custom.eval(-1)));
+  var logarithm = M.analyzeRemainder('custom', 1, 3, 0.75);
+  assert(logarithm.valid && logarithm.lagrangeBound >= Math.abs(logarithm.actualError));
+
+  M.setCustomFunction('sqrt(1+x) + tan(x) + 0.1*x');
+  var composite = M.analyzeRemainder('custom', 0, 4, 0.3);
+  assert(composite.valid && composite.lagrangeBound >= Math.abs(composite.actualError));
 });
 
 console.log('\nAll ' + passed + ' verification suites passed.');

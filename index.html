@@ -40,6 +40,7 @@
       <div class="tele-row"><span class="tele-k">Pₙ(x)</span><span id="l1-pn" class="tele-v red">-</span></div>
       <div class="tele-row"><span class="tele-k">|Rₙ|</span><span id="l1-err" class="tele-v gold">-</span></div>
       <div class="tele-row"><span class="tele-k">R</span><span id="l1-radius" class="tele-v mint">-</span></div>
+      <div id="l1-custom-note" class="bare-status err"></div>
       <div id="hover-readout" class="bare-status"></div>
     </div>
 
@@ -113,6 +114,14 @@
 
   <!-- 底部：无边框裸浮发丝控台 -->
   <div class="hud-bottom">
+    <form id="custom-form" class="custom-form" hidden>
+      <label for="custom-expression">f(x) =</label>
+      <input id="custom-expression" type="text" maxlength="160" spellcheck="false" autocomplete="off"
+        aria-describedby="custom-hint custom-error" placeholder="sin(x) + x^2">
+      <button class="ctrl-btn primary" type="submit">应用</button>
+      <div id="custom-hint">支持 + − * / ^、sin、cos、tan、exp、ln、sqrt；乘法请写 2*x</div>
+      <div id="custom-error" class="bare-status err" role="status" hidden></div>
+    </form>
     <div id="ctrl-1" class="ctrl-strip">
       <div id="l1-fn-pills" class="pill-group">
         <button class="pill active" data-fn="sin">sin</button>
@@ -121,6 +130,7 @@
         <button class="pill" data-fn="ln1px">ln(1+x)</button>
         <button class="pill" data-fn="inv1mx">1/(1-x)</button>
         <button class="pill" data-fn="arctan">arctan</button>
+        <button class="pill" data-fn="custom" type="button" aria-controls="custom-form" aria-expanded="false">自定义</button>
       </div>
       <label class="scrubber">n <input id="l1-n" type="range" min="0" max="30" step="1" value="3"><span id="l1-n-val" class="val">3</span></label>
       <label class="scrubber">x₀ <input id="l1-x0" type="range" min="-4" max="4" step="0.05" value="0"><span id="l1-x0-val" class="val">0.00</span></label>
@@ -138,6 +148,7 @@
         <button class="pill" data-fn="exp">eˣ</button>
         <button class="pill" data-fn="ln1px">ln(1+x)</button>
         <button class="pill" data-fn="inv1mx">1/(1-x)</button>
+        <button class="pill" data-fn="custom" type="button" aria-controls="custom-form" aria-expanded="false">自定义</button>
       </div>
       <label class="scrubber">n <input id="l2-n" type="range" min="0" max="12" step="1" value="3"><span id="l2-n-val" class="val">3</span></label>
       <label class="scrubber">x₀ <input id="l2-x0" type="range" min="-2.5" max="2.5" step="0.05" value="0"><span id="l2-x0-val" class="val">0.00</span></label>
@@ -204,6 +215,7 @@
     <div id="notes-content" class="notes-body"></div>
   </aside>
 
+  <script src="custom.js"></script>
   <script src="math.js"></script>
   <script src="app.js"></script>
 </body>

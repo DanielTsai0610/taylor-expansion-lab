@@ -4,6 +4,9 @@
 (function (root) {
   'use strict';
 
+  var expressions = typeof module !== 'undefined' && module.exports
+    ? require('./custom.js') : root.TaylorExpressions;
+
   var FACT_CACHE = [1, 1];
   function factorial(n) {
     if (n < 0) return NaN;
@@ -201,6 +204,17 @@
     return fn;
   }
 
+  function setCustomFunction(source) {
+    var fn = expressions.compile(source);
+    fn.source = source.trim();
+    fn.x0Min = -4;
+    fn.x0Max = 4;
+    fn.defaultView = Object.assign({}, FUNCTIONS.sin.defaultView);
+    FUNCTIONS.custom = fn;
+    _coeffCache = _coeffCache.filter(function (entry) { return entry.fnKey !== 'custom'; });
+    return fn;
+  }
+
   function taylorCoeffs(fnKey, x0, n) {
     var fn = getFn(fnKey);
     var coeffs = [];
@@ -270,13 +284,16 @@
 
   function formatPolyHTML(fnKey, x0, n) {
     var coeffs = taylorCoeffs(fnKey, x0, n);
+    if (fnKey === 'custom' && !coeffs.every(Number.isFinite)) {
+      return '当前展开点无法计算泰勒多项式';
+    }
     var isMaclaurin = Math.abs(x0) < 1e-9;
     var x0Str = formatNum(Math.abs(x0), 2);
     var shift = isMaclaurin ? 'x' : (x0 > 0 ? '(x - ' + x0Str + ')' : '(x + ' + x0Str + ')');
     var parts = [];
     for (var k = 0; k <= n; k++) {
       var c = coeffs[k];
-      if (!Number.isFinite(c) || c === 0 || (Math.abs(c) < 1e-12 && Math.abs(c) * factorial(k) < 1e-12)) continue;
+      if (!Number.isFinite(c) || c === 0 || (fnKey !== 'custom' && Math.abs(c) < 1e-12 && Math.abs(c) * factorial(k) < 1e-12)) continue;
       var absC = Math.abs(c);
       var sign = parts.length === 0 ? (c < 0 ? '-' : '') : (c < 0 ? ' - ' : ' + ');
       var powPart = k === 0 ? '' : (k === 1 ? shift : shift + '<sup>' + k + '</sup>');
@@ -368,6 +385,7 @@
 
   function analyzeRemainder(fnKey, x0, n, x) {
     var fn = getFn(fnKey);
+    if (fnKey === 'custom') return analyzeCustomRemainder(fn, x0, n, x);
     if (!fn.lab2Supported) {
       return { valid: false, xiStatus: 'unsupported', reason: '该模块仅支持 5 个封闭高阶导数函数' };
     }
@@ -451,9 +469,46 @@
     };
   }
 
+  function scaleCustomBound(coefficient, distance, order) {
+    if (coefficient === 0 || distance === 0) return 0;
+    var bound = coefficient;
+    for (var k = 0; k < order; k++) bound = expressions.upper(bound * distance);
+    return Number.isFinite(bound) ? bound : NaN;
+  }
+
+  function analyzeCustomRemainder(fn, x0, n, x) {
+    var fx = fn.eval(x);
+    var pn = evalTaylor('custom', x0, n, x);
+    if (!Number.isFinite(pn)) return { valid: false, reason: '当前展开点或阶数的系数无法计算' };
+    if (!Number.isFinite(fx)) return { valid: false, reason: '当前测试点的函数值无法计算' };
+    var dx = Math.abs(x - x0);
+    var actualError = dx ? fx - pn : 0;
+    if (!Number.isFinite(actualError)) return { valid: false, reason: '余项超出数值范围' };
+
+    var bounds = fn.bounds(x0, x, Math.max(13, n + 1));
+    var lagrangeBound = bounds ? scaleCustomBound(bounds[n + 1], expressions.upper(dx), n + 1) : NaN;
+    return {
+      valid: true, fx: fx, pn: pn, actualError: actualError,
+      peanoRatio: dx ? Math.abs(actualError) / Math.pow(dx, n) : NaN,
+      lagrangeBound: dx ? lagrangeBound : 0,
+      boundCoefficient: bounds ? bounds[n + 1] : NaN,
+      xiStatus: dx ? 'unavailable' : 'at_center'
+    };
+  }
+
   function minOrderForTol(fnKey, x0, radius, tol, maxN) {
     var limitN = (maxN === undefined) ? 25 : maxN;
     var fn = getFn(fnKey);
+    if (fnKey === 'custom') {
+      var bounds = fn.bounds(expressions.lower(x0 - radius), expressions.upper(x0 + radius), limitN + 1);
+      if (!bounds) return { valid: false, reason: '无法验证 [x₀−r, x₀+r] 上的导数界' };
+      var customBound;
+      for (var k = 0; k <= limitN; k++) {
+        customBound = scaleCustomBound(bounds[k + 1], radius, k + 1);
+        if (customBound <= tol) return { valid: true, nMin: k, bound: customBound };
+      }
+      return { valid: true, nMin: null, maxTested: limitN, bound: customBound };
+    }
     if (!fn.lab2Supported) return { valid: false, reason: '暂不支持该函数' };
     var a = x0 - radius;
     var b = x0 + radius;
@@ -814,6 +869,8 @@
   var TaylorMath = {
     factorial: factorial,
     FUNCTIONS: FUNCTIONS,
+    setCustomFunction: setCustomFunction,
+    scaleCustomBound: scaleCustomBound,
     taylorCoeffs: taylorCoeffs,
     evalTaylor: evalTaylor,
     evalTaylorContinuous: evalTaylorContinuous,

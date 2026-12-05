@@ -185,7 +185,9 @@ body.big-screen { font-size: 18.5px; }
   right: 28px;
   bottom: 20px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
 }
 
 /* 交互控件单独恢复指针响应 */
@@ -476,6 +478,41 @@ body.big-screen { font-size: 18.5px; }
 }
 
 .ctrl-strip.active { display: flex; }
+
+.custom-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  width: min(100%, 540px);
+  font-family: var(--font-mono);
+}
+
+.custom-form[hidden] { display: none; }
+
+.custom-form input {
+  min-width: 0;
+  flex: 1;
+  padding: 6px 9px;
+  border: 1px solid var(--ash);
+  border-radius: 4px;
+  background: #121212;
+  color: var(--ink);
+  font: inherit;
+}
+
+#custom-hint, #custom-error {
+  width: 100%;
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+#custom-hint { color: var(--ash); }
+
+.custom-formula-label {
+  display: block;
+  overflow-wrap: anywhere;
+}
 
 .pill-group {
   display: flex;
